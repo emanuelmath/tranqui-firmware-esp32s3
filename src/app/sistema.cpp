@@ -1,7 +1,7 @@
 #include "sistema.h"
 #include "../config/hardware_config.h"
 #include "../device/actuadores.h"
-#include "../device/semaforo_leds.h"
+#include "../device/respiracion_448.h"
 #include "../health/evaluador_estado.h"
 #include "../network/servidor_web.h"
 #include "../sensors/sensor_fsr.h"
@@ -12,7 +12,8 @@ namespace {
 
 /**
  * @brief Tarea de adquisición en Core 1 (prioridad 5, ciclo fijo de 5 ms).
- * @details Fuerza a 200 Hz (cada ciclo); oxímetro, semáforo y publicación a 100 Hz.
+ * @details El FSR y la máquina de respiración se atienden a 200 Hz.
+ *          Oxímetro, evaluación y publicación se ejecutan a 100 Hz.
  */
 void tareaAdquisicion(void* arg) {
   (void)arg;
@@ -22,6 +23,8 @@ void tareaAdquisicion(void* arg) {
   for (;;) {
     vTaskDelayUntil(&t0, pdMS_TO_TICKS(Config::ADQ_PERIODO_MS));
     fsrProcesar();
+    respiracionProcesar();
+
     if ((++tick & 1U) == 0) {
       oximetroProcesar();
       evaluarYPublicar();
@@ -29,9 +32,7 @@ void tareaAdquisicion(void* arg) {
   }
 }
 
-/**
- * @brief Tarea de telemetría web en Core 0 (prioridad 2, ciclo de 100 ms).
- */
+/** @brief Tarea de telemetría web en Core 0 (prioridad 2, ciclo de 100 ms). */
 void tareaWeb(void* arg) {
   (void)arg;
   TickType_t t0 = xTaskGetTickCount();
@@ -48,9 +49,6 @@ void sistemaIniciar() {
   Serial.begin(115200);
 
   actuadoresIniciar();
-  ledsIniciar();
-  ledsProbar();
-
   fsrIniciar();
   oximetroIniciar(Config::FS_NOMINAL);
   webIniciar();
