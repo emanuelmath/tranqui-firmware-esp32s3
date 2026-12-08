@@ -31,13 +31,6 @@ void generarCredenciales() {
   g_apPassword[12] = '\0';
 }
 
-String procesarPlantilla(const String& variable) {
-  if (variable == "TOKEN") {
-    return String(g_breathToken);
-  }
-  return String();
-}
-
 bool tokenValido(AsyncWebServerRequest* request) {
   // El cliente envía el token como parámetro de la URL en una solicitud POST.
   if (request == nullptr || !request->hasParam("token", false)) {
