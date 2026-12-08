@@ -1,6 +1,6 @@
 #include "evaluador_estado.h"
 #include "../config/calibracion.h"
-#include "../device/semaforo_leds.h"
+#include "../device/respiracion_448.h"
 #include "../domain/telemetria.h"
 #include "../sensors/sensor_fsr.h"
 #include "../sensors/sensor_oximetro.h"
@@ -16,6 +16,11 @@ void evaluarYPublicar() {
   t.dedo       = t.sensorOk && oximetroDedo();
   t.fuerzaN    = fsrFuerzaN();
   t.actuadores = fsrAlertaActiva();
+
+  // La respiración es una función independiente de la adquisición PPG.
+  respiracionLeerEstado(&t.respiracionActiva,
+                        &t.respiracionFase,
+                        &t.respiracionRestante);
 
   if (t.dedo) {
     const Ppg& ppg = oximetroPpg();
@@ -56,12 +61,11 @@ void evaluarYPublicar() {
     t.estado = ESTADO_CRITICO;
     t.razon  = RAZON_FISIO_FUERA_RANGO;
   }
-  // La fuerza excedida tiene prioridad sobre cualquier otra condición.
+  // La fuerza excedida conserva prioridad sobre cualquier otra condición.
   if (t.actuadores) {
     t.estado = ESTADO_CRITICO;
     t.razon  = RAZON_FUERZA_EXCEDIDA;
   }
 
-  ledsActualizar(t);
   publicarTelemetria(t);
 }

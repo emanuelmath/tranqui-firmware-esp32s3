@@ -17,7 +17,7 @@
 
 **Tranqui** es un prototipo de sistema embebido portátil y táctil basado en **ESP32-S3**, orientado al monitoreo biosensorial en tiempo real para apoyar el manejo de episodios de ansiedad, estrés o tensión física.
 
-El dispositivo adquiere simultáneamente señales cardiovasculares mediante fotopletismografía (**MAX30102**) y fuerza de agarre mediante un sensor resistivo (**FSR 402**). A partir de estas lecturas, procesa métricas fisiológicas en el propio microcontrolador, activa alertas físicas inmediatas (semáforo de 3 LEDs, motor de vibración y buzzer) y transmite la telemetría junto con la onda de pulso en vivo hacia un dashboard web local vía WiFi.
+El dispositivo adquiere simultáneamente señales cardiovasculares mediante fotopletismografía (**MAX30102**) y fuerza de agarre mediante un sensor resistivo (**FSR 402**). A partir de estas lecturas, procesa métricas fisiológicas en el propio microcontrolador, activa retroalimentación física mediante motor de vibración y buzzer y transmite la telemetría junto con la onda de pulso en vivo hacia un dashboard web local vía WiFi.
 
 > **Nota de alcance:** Es un prototipo académico/educativo. Los umbrales fisiológicos y de fuerza no están validados clínicamente y no sustituyen equipos médicos certificados.
 
@@ -29,24 +29,24 @@ El dispositivo adquiere simultáneamente señales cardiovasculares mediante foto
 * **Muestreo estable a 100 Hz efectivos:** Lectura de FIFO por I2C (400 sps con promedio interno de 4) y estimación periódica de la frecuencia de muestreo real para compensar tolerancias del reloj interno.
 * **Filtrado digital en cascada (4.º orden):** Dos filtros IIR `Biquad` (pasa-altos a `0.5 Hz` + pasa-bajos a `5 Hz`) que eliminan la deriva DC y el ruido de alta frecuencia.
 * **Detección de latidos y métricas:** Refinamiento de picos por interpolación parabólica, rechazo de intervalos atípicos por mediana y cálculo en tiempo real de **BPM**, **SpO₂**, **HRV** (**RMSSD** y **SDNN**), **índice de perfusión (PI)** y **calidad de señal (0–100)**.
-* **Control automático de ganancia (AGC) y recuperación:** Ajuste automático de corriente de los LEDs rojo/IR, detección de dedo con histéresis y reconexión automática si el sensor deja de responder.
+* **Control automático de corriente de los emisores ópticos rojo e infrarrojo del MAX30102 (AGC) y recuperación:** detección de dedo con histéresis y reconexión automática si el sensor deja de responder. Estos emisores forman parte del sensor óptico; no son indicadores externos de estado.
 
 ### ✊ Medición de Fuerza y Actuadores (`FSR 402`)
 * **Adquisición a 200 Hz:** Sobremuestreo x16 (`analogReadMilliVolts` en ADC de 12 bits) con filtro exponencial y conversión de voltaje a conductancia ($\mu\text{S}$) e interpolación lineal a Newtons mediante tabla calibrable.
 * **Alertas hápticas y sonoras con histéresis:** Activación inmediata del motor de vibración y buzzer activo al superar el umbral configurable (`2.0 N` por defecto), con antirrebote e histéresis de apagado al 85 %.
 
-### 🚦 Semáforo de Estado y Arquitectura Dual-Core
-* **Aislamiento de seguridad (Core 1):** La tarea de adquisición (`prioridad 5`, ciclo fijo de `5 ms` con `vTaskDelayUntil`) controla sensores, actuadores y LEDs de forma independiente al WiFi.
-* **Servidor Web Asíncrono (Core 0):** La tarea web (`prioridad 2`, cada `100 ms`) sirve el dashboard desde memoria Flash (`PROGMEM`) y envía paquetes JSON sin asignación dinámica de memoria (`snprintf`) mediante **Server-Sent Events** (`/events` y `/api`).
+### 🌬️ Guía respiratoria 4-4-8 y Arquitectura Dual-Core
+* **Aislamiento de adquisición (Core 1):** La tarea prioritaria (`5 ms`, `vTaskDelayUntil`) atiende FSR, sensores y temporización respiratoria sin bloquear la lectura del MAX30102.
+* **Servidor Web Asíncrono (Core 0):** La tarea web (`prioridad 2`, cada `100 ms`) sirve el dashboard desde Flash (`PROGMEM`) y transmite telemetría JSON mediante **Server-Sent Events** (`/events` y `/api`).
 * **Sincronización segura:** Intercambio de telemetría y búfer circular de onda (64 muestras) entre núcleos mediante secciones críticas (`portMUX_TYPE`).
 
-| Estado | LED | Patrón | Causa |
-| :--- | :--- | :--- | :--- |
-| **Normal** | Verde | Fijo | Sistema operativo y valores en rango |
-| **Precaución** | Amarillo | Fijo | Sin dedo o señal débil / estabilizando |
-| **Precaución** | Amarillo | Parpadeo lento (1 Hz) | Sensor de pulso sin respuesta |
-| **Crítico** | Rojo | Fijo | Fuerza aplicada excedida |
-| **Crítico** | Rojo | Parpadeo rápido (4 Hz) | BPM o SpO₂ fuera de rango durante 5 s |
+| Fase | Duración | Señal del buzzer | Instrucción |
+| :--- | :---: | :--- | :--- |
+| **Inhalar** | 4 s | Aviso breve al comenzar | Inspirar suavemente |
+| **Sostener** | 4 s | Aviso breve al comenzar | Mantener sin forzar |
+| **Exhalar** | 8 s | Aviso breve al comenzar | Soltar el aire lentamente |
+
+El ejercicio se inicia y detiene manualmente desde el dashboard. El ciclo se repite hasta detenerlo; el buzzer emite un pulso de aproximadamente `120 ms` al comienzo de cada fase. La temporización corre en Core 1 mediante una máquina de estados no bloqueante y no introduce retardos deliberados en la adquisición del oxímetro.
 
 ---
 
@@ -57,7 +57,6 @@ El dispositivo adquiere simultáneamente señales cardiovasculares mediante foto
 * **Sensor biométrico:** MAX30102 / MAX30105 (fotopletismografía rojo + IR)
 * **Sensor de fuerza:** FSR 402 en divisor de voltaje con resistencia fija de `10 kΩ`
 * **Actuadores:** Motor de vibración (con transistor NPN/MOSFET y diodo de rueda libre) y buzzer activo
-* **Indicadores:** 3 LEDs (verde, amarillo, rojo) con resistencias limitadoras de `220–330 Ω`
 
 ### Asignación de pines
 
@@ -67,7 +66,6 @@ El dispositivo adquiere simultáneamente señales cardiovasculares mediante foto
 | Sensor de fuerza (`FSR 402`) | `GPIO 4` | Entrada analógica `ADC1` (compatible con WiFi) |
 | Motor de vibración | `GPIO 6` | Salida digital hacia etapa de potencia |
 | Buzzer activo | `GPIO 7` | Nivel alto (`HIGH`) |
-| LED Verde / Amarillo / Rojo | `GPIO 15` / `GPIO 16` / `GPIO 17` | Activo en alto (`LED_ACTIVO_ALTO = true`) |
 
 ---
 
@@ -103,9 +101,9 @@ El firmware está organizado de forma modular bajo `src/` para separar la calibr
     │   ├── sensor_fsr.h / .cpp       # Lectura ADC, EMA y detección de fuerza alta
     │   └── sensor_oximetro.h / .cpp  # Driver MAX30102, FIFO, AGC y estimación de fs
     │
-    ├── 📁 device/                    # Actuadores e indicadores físicos
-    │   ├── actuadores.h / .cpp       # Control de motor vibrador y buzzer
-    │   └── semaforo_leds.h / .cpp    # Patrones no bloqueantes del semáforo LED
+    ├── 📁 device/                    # Actuadores y guía respiratoria
+    │   ├── actuadores.h / .cpp       # Motor y buzzer con prioridad de alarma
+    │   └── respiracion_448.h / .cpp  # Máquina de estados 4-4-8
     │
     ├── 📁 health/                    # Evaluación de calidad, persistencia y alarmas
     │   └── evaluador_estado.h / .cpp
@@ -129,15 +127,16 @@ El firmware está organizado de forma modular bajo `src/` para separar la calibr
 3. **Calibrar parámetros (opcional):** Editar únicamente [src/config/calibracion.h](src/config/calibracion.h) con los valores reales de `VCC_MV`, `R_FIJA_OHM` y `TABLA_FSR` medidos en banco.
 4. **Compilar y cargar:** Abrir `Tranqui.ino` en Arduino IDE y subir al ESP32-S3.
 5. **Conectar al dashboard:**
-   * Red WiFi (AP): `ESP32_Monitoreo` / Clave: `12345678`
-   * Abrir en el navegador la IP impresa en el Monitor Serie (por defecto `http://192.168.4.1`).
+   * Red WiFi (AP): `RedTranqui`. Contraseña fija: `12345678` (no cambia al reiniciar).
+   * Abrir en el navegador la IP impresa en el Monitor Serie (normalmente `http://192.168.4.1`).
 
 ---
 
-## ⚠️ Limitaciones Actuales
+## 🔐 Seguridad y Limitaciones Actuales
+
+* El punto de acceso usa el SSID `RedTranqui` y la contraseña fija `12345678`. Las órdenes de respiración usan solicitudes `POST` dentro de la red local; no requieren tokens ni consultar el Monitor Serie. La interfaz funciona por HTTP dentro de la red local; no debe exponerse a Internet ni utilizarse como canal clínico seguro sin TLS, autenticación y revisión de seguridad.
 
 * **Pendiente de implementación:**
-  * Guía interactiva de respiración **4-4-8** con botón físico (`BOOT`) y LED PWM dedicado.
   * Respaldo por **Bluetooth (BLE)** hacia aplicación móvil y sincronización con dashboard clínico centralizado.
   * Interoperabilidad clínica (**HL7 FHIR**) y adecuación normativa para dispositivos médicos (**IEC 60601**, **IEC 62304**, **ISO/IEC 27001** y reglamentos técnicos nacionales **SRS / RTS** de El Salvador).
 * **Limitaciones técnicas del prototipo:**
