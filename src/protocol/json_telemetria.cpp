@@ -29,7 +29,7 @@ size_t serializarTelemetriaJson(char* b, size_t cap, const Telemetria& t,
   for (size_t i = 0; i < nw; i++) {
     const int k = snprintf(b + l, cap - l, i ? ",%d" : "%d", static_cast<int>(w[i]));
     if (k < 0 || static_cast<size_t>(k) >= cap - l) {
-      break;
+      return 0;
     }
     l += static_cast<size_t>(k);
   }
