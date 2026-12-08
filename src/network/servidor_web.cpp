@@ -62,9 +62,13 @@ void webIniciar() {
 
   g_server.on("/", HTTP_GET, [](AsyncWebServerRequest* request) {
     AsyncWebServerResponse* response =
-        request->beginResponse_P(200, "text/html",
-                                 reinterpret_cast<const uint8_t*>(PAGINA),
-                                 sizeof(PAGINA) - 1, procesarPlantilla);
+        request->beginResponse(200, "text/html",
+                                reinterpret_cast<const uint8_t*>(PAGINA),
+                                sizeof(PAGINA) - 1, procesarPlantilla);
+    if (response == nullptr) {
+      request->send(500, "text/plain", "No fue posible cargar el dashboard");
+      return;
+    }
     response->addHeader("Cache-Control", "no-store, max-age=0");
     response->addHeader("X-Content-Type-Options", "nosniff");
     request->send(response);
