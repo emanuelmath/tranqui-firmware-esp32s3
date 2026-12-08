@@ -5,14 +5,15 @@
 /**
  * @file hardware_config.h
  * @brief Pines y temporización del ESP32-S3.
- *        La contraseña del AP se genera aleatoriamente en cada arranque.
+ *        Credenciales fijas para facilitar la conexión durante las pruebas.
  */
 
 namespace Config {
 
 /// @name Red WiFi (modo Access Point)
 /// @{
-static const     char    WIFI_SSID[]       = "ESP32_Monitoreo";
+static const     char    WIFI_SSID[]       = "RedTranqui";
+static const     char    WIFI_PASS[]       = "12345678";
 static constexpr uint8_t WIFI_CANAL        = 6;
 static constexpr uint8_t WIFI_MAX_CLIENTES = 4;
 /// @}
