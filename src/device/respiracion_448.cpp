@@ -32,10 +32,8 @@ void respiracionDetener() {
 
 void respiracionProcesar() {
   const uint32_t ahora = millis();
-  bool    activa;
-  bool    buzzerGuia = false;
-  uint8_t fase = 0;
-  uint8_t restante = 0;
+  bool activa = false;
+  bool buzzerGuia = false;
 
   portENTER_CRITICAL(&g_mux);
   if (g_activa) {
@@ -53,15 +51,11 @@ void respiracionProcesar() {
     g_restante = 0;
   }
 
-  activa   = g_activa;
-  fase     = g_fase;
-  restante = g_restante;
+  activa = g_activa;
   portEXIT_CRITICAL(&g_mux);
 
   // Esta función solo se ejecuta desde Core 1. La alarma de fuerza tiene prioridad.
   actuadoresBuzzerGuia(activa && buzzerGuia);
-  (void)fase;
-  (void)restante;
 }
 
 void respiracionLeerEstado(bool* activa, uint8_t* fase, uint8_t* segundosRestantes) {
