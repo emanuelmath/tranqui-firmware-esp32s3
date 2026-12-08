@@ -404,6 +404,10 @@ async function command(action) {
       method:'POST', headers:{'Accept':'application/json'}, cache:'no-store'
     });
     if (!response.ok) throw new Error('No se pudo enviar la orden ('+response.status+').');
+    // Refleja la orden aceptada inmediatamente; la telemetría SSE confirma el estado.
+    if (!latest) latest = {};
+    latest.breath = action === 'start' ? 1 : 0;
+    setPhase(0,4,action === 'start');
     if (action === 'start') $('breathHelp').textContent = 'Ejercicio iniciado. Sigue las fases indicadas y el aviso sonoro del dispositivo.';
     else $('breathHelp').textContent = 'Ejercicio detenido. Puedes volver a respirar con normalidad.';
   } catch (error) {
