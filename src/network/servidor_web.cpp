@@ -21,11 +21,15 @@ void webIniciar() {
                                       Config::WIFI_CANAL, 0,
                                       Config::WIFI_MAX_CLIENTES);
   if (!apIniciado) {
-    Serial.println("ERROR: no fue posible iniciar el punto de acceso WiFi.");
+    // No se requieren credenciales ni datos de diagnóstico por Monitor Serie.
+    return;
   }
 
   g_server.on("/", HTTP_GET, [](AsyncWebServerRequest* request) {
-    // La página no necesita secretos dinámicos: se sirve sin tokens.\n    AsyncWebServerResponse* response =\n        request->beginResponse(200, "text/html",\n                               String(reinterpret_cast<const char*>(PAGINA)));
+    // La página no necesita secretos dinámicos: se sirve sin tokens.
+    AsyncWebServerResponse* response =
+        request->beginResponse(200, "text/html",
+                               String(reinterpret_cast<const char*>(PAGINA)));
     if (response == nullptr) {
       request->send(500, "text/plain", "No fue posible cargar el dashboard");
       return;
@@ -46,11 +50,14 @@ void webIniciar() {
     }
   });
 
-  // El acceso al control queda limitado a los clientes conectados al AP local.\n  g_server.on("/api/breath/start", HTTP_POST, [](AsyncWebServerRequest* request) {\n    respiracionIniciar();
+  // El acceso al control queda limitado a los clientes conectados al AP local.
+  g_server.on("/api/breath/start", HTTP_POST, [](AsyncWebServerRequest* request) {
+    respiracionIniciar();
     request->send(202, "application/json", "{\"ok\":true}");
   });
 
-  g_server.on("/api/breath/stop", HTTP_POST, [](AsyncWebServerRequest* request) {\n    respiracionDetener();
+  g_server.on("/api/breath/stop", HTTP_POST, [](AsyncWebServerRequest* request) {
+    respiracionDetener();
     request->send(202, "application/json", "{\"ok\":true}");
   });
 
