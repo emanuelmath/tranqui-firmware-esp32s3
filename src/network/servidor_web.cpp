@@ -26,14 +26,7 @@ void generarCredenciales() {
   // Alfabeto de 32 símbolos: 5 bits aleatorios por carácter, sin caracteres ambiguos.
   static const char alfabeto[] = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
   for (size_t i = 0; i < 12; ++i) {
-    if ((i & 7U) == 0U) {
-      // Un nuevo bloque de entropía cada 8 caracteres.
-      const uint32_t bits = esp_random();
-      for (size_t j = 0; j < 8 && i + j < 12; ++j) {
-        g_apPassword[i + j] = alfabeto[(bits >> (j * 5U)) & 0x1FU];
-      }
-      i += 7;
-    }
+    g_apPassword[i] = alfabeto[esp_random() & 0x1FU];
   }
   g_apPassword[12] = '\0';
 }
