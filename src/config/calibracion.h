@@ -35,7 +35,6 @@ static constexpr PuntoFSR TABLA_FSR[] = {
   { 3000.0f, 20.0f}
 };
 static constexpr size_t TABLA_FSR_N = sizeof(TABLA_FSR) / sizeof(TABLA_FSR[0]);
-
 /// @}
 
 /// @name Oxímetro MAX30102: detección de dedo y AGC de corriente LED
