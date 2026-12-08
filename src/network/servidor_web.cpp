@@ -40,7 +40,7 @@ String procesarPlantilla(const String& variable) {
 
 bool tokenValido(AsyncWebServerRequest* request) {
   // El cliente envía el token como parámetro de la URL en una solicitud POST.
-  if (request == nullptr || !request->hasParam("token")) {
+  if (request == nullptr || !request->hasParam("token", false)) {
     return false;
   }
   const String recibido = request->getParam("token")->value();
