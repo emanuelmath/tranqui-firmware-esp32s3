@@ -29,7 +29,7 @@ El dispositivo adquiere simultáneamente señales cardiovasculares mediante foto
 * **Muestreo estable a 100 Hz efectivos:** Lectura de FIFO por I2C (400 sps con promedio interno de 4) y estimación periódica de la frecuencia de muestreo real para compensar tolerancias del reloj interno.
 * **Filtrado digital en cascada (4.º orden):** Dos filtros IIR `Biquad` (pasa-altos a `0.5 Hz` + pasa-bajos a `5 Hz`) que eliminan la deriva DC y el ruido de alta frecuencia.
 * **Detección de latidos y métricas:** Refinamiento de picos por interpolación parabólica, rechazo de intervalos atípicos por mediana y cálculo en tiempo real de **BPM**, **SpO₂**, **HRV** (**RMSSD** y **SDNN**), **índice de perfusión (PI)** y **calidad de señal (0–100)**.
-* **Control automático de ganancia (AGC) y recuperación:** Ajuste automático de corriente de los LEDs rojo/IR, detección de dedo con histéresis y reconexión automática si el sensor deja de responder.
+* **Control automático de corriente de los emisores ópticos rojo e infrarrojo del MAX30102 (AGC) y recuperación:** detección de dedo con histéresis y reconexión automática si el sensor deja de responder. Estos emisores forman parte del sensor óptico; no son indicadores externos de estado.
 
 ### ✊ Medición de Fuerza y Actuadores (`FSR 402`)
 * **Adquisición a 200 Hz:** Sobremuestreo x16 (`analogReadMilliVolts` en ADC de 12 bits) con filtro exponencial y conversión de voltaje a conductancia ($\mu\text{S}$) e interpolación lineal a Newtons mediante tabla calibrable.
@@ -46,7 +46,7 @@ El dispositivo adquiere simultáneamente señales cardiovasculares mediante foto
 | **Sostener** | 4 s | Aviso breve al comenzar | Mantener sin forzar |
 | **Exhalar** | 8 s | Aviso breve al comenzar | Soltar el aire lentamente |
 
-El ejercicio se inicia y detiene manualmente desde el dashboard. La temporización corre en Core 1 mediante una máquina de estados no bloqueante; no introduce retardos en la adquisición del oxímetro.
+El ejercicio se inicia y detiene manualmente desde el dashboard. El ciclo se repite hasta detenerlo; el buzzer emite un pulso de aproximadamente `120 ms` al comienzo de cada fase. La temporización corre en Core 1 mediante una máquina de estados no bloqueante y no introduce retardos deliberados en la adquisición del oxímetro.
 
 ---
 
