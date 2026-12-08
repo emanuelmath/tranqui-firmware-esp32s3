@@ -17,7 +17,7 @@
 
 **Tranqui** es un prototipo de sistema embebido portátil y táctil basado en **ESP32-S3**, orientado al monitoreo biosensorial en tiempo real para apoyar el manejo de episodios de ansiedad, estrés o tensión física.
 
-El dispositivo adquiere simultáneamente señales cardiovasculares mediante fotopletismografía (**MAX30102**) y fuerza de agarre mediante un sensor resistivo (**FSR 402**). A partir de estas lecturas, procesa métricas fisiológicas en el propio microcontrolador, activa alertas físicas inmediatas (semáforo de 3 LEDs, motor de vibración y buzzer) y transmite la telemetría junto con la onda de pulso en vivo hacia un dashboard web local vía WiFi.
+El dispositivo adquiere simultáneamente señales cardiovasculares mediante fotopletismografía (**MAX30102**) y fuerza de agarre mediante un sensor resistivo (**FSR 402**). A partir de estas lecturas, procesa métricas fisiológicas en el propio microcontrolador, activa retroalimentación física mediante motor de vibración y buzzer y transmite la telemetría junto con la onda de pulso en vivo hacia un dashboard web local vía WiFi.
 
 > **Nota de alcance:** Es un prototipo académico/educativo. Los umbrales fisiológicos y de fuerza no están validados clínicamente y no sustituyen equipos médicos certificados.
 
@@ -35,9 +35,9 @@ El dispositivo adquiere simultáneamente señales cardiovasculares mediante foto
 * **Adquisición a 200 Hz:** Sobremuestreo x16 (`analogReadMilliVolts` en ADC de 12 bits) con filtro exponencial y conversión de voltaje a conductancia ($\mu\text{S}$) e interpolación lineal a Newtons mediante tabla calibrable.
 * **Alertas hápticas y sonoras con histéresis:** Activación inmediata del motor de vibración y buzzer activo al superar el umbral configurable (`2.0 N` por defecto), con antirrebote e histéresis de apagado al 85 %.
 
-### 🚦 Semáforo de Estado y Arquitectura Dual-Core
-* **Aislamiento de seguridad (Core 1):** La tarea de adquisición (`prioridad 5`, ciclo fijo de `5 ms` con `vTaskDelayUntil`) controla sensores, actuadores y LEDs de forma independiente al WiFi.
-* **Servidor Web Asíncrono (Core 0):** La tarea web (`prioridad 2`, cada `100 ms`) sirve el dashboard desde memoria Flash (`PROGMEM`) y envía paquetes JSON sin asignación dinámica de memoria (`snprintf`) mediante **Server-Sent Events** (`/events` y `/api`).
+### 🌬️ Guía respiratoria 4-4-8 y Arquitectura Dual-Core
+* **Aislamiento de adquisición (Core 1):** La tarea prioritaria (`5 ms`, `vTaskDelayUntil`) atiende FSR, sensores y temporización respiratoria sin bloquear la lectura del MAX30102.
+* **Servidor Web Asíncrono (Core 0):** La tarea web (`prioridad 2`, cada `100 ms`) sirve el dashboard desde Flash (`PROGMEM`) y transmite telemetría JSON mediante **Server-Sent Events** (`/events` y `/api`).
 * **Sincronización segura:** Intercambio de telemetría y búfer circular de onda (64 muestras) entre núcleos mediante secciones críticas (`portMUX_TYPE`).
 
 | Estado | LED | Patrón | Causa |
@@ -57,7 +57,7 @@ El dispositivo adquiere simultáneamente señales cardiovasculares mediante foto
 * **Sensor biométrico:** MAX30102 / MAX30105 (fotopletismografía rojo + IR)
 * **Sensor de fuerza:** FSR 402 en divisor de voltaje con resistencia fija de `10 kΩ`
 * **Actuadores:** Motor de vibración (con transistor NPN/MOSFET y diodo de rueda libre) y buzzer activo
-* **Indicadores:** 3 LEDs (verde, amarillo, rojo) con resistencias limitadoras de `220–330 Ω`
+* **Retroalimentación:** motor vibrador y buzzer activo
 
 ### Asignación de pines
 
@@ -105,7 +105,7 @@ El firmware está organizado de forma modular bajo `src/` para separar la calibr
     │
     ├── 📁 device/                    # Actuadores e indicadores físicos
     │   ├── actuadores.h / .cpp       # Control de motor vibrador y buzzer
-    │   └── semaforo_leds.h / .cpp    # Patrones no bloqueantes del semáforo LED
+    │   └── semaforo_leds.h / .cpp    # Patrones no bloqueantes del indicador de estado LED
     │
     ├── 📁 health/                    # Evaluación de calidad, persistencia y alarmas
     │   └── evaluador_estado.h / .cpp
@@ -134,7 +134,7 @@ El firmware está organizado de forma modular bajo `src/` para separar la calibr
 
 ---
 
-## ⚠️ Limitaciones Actuales
+## 🔐 Seguridad y Limitaciones Actuales\n\n* El punto de acceso usa una contraseña aleatoria por arranque y las órdenes de respiración usan solicitudes `POST` con token de sesión. La interfaz funciona por HTTP dentro de la red local; no debe exponerse a Internet ni utilizarse como canal clínico seguro sin TLS, autenticación y revisión de seguridad.
 
 * **Pendiente de implementación:**
   * Guía interactiva de respiración **4-4-8** con botón físico (`BOOT`) y LED PWM dedicado.
