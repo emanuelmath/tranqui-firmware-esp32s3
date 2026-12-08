@@ -61,10 +61,17 @@ void webIniciar() {
   }
 
   g_server.on("/", HTTP_GET, [](AsyncWebServerRequest* request) {
+    // Esta versión instalada de ESPAsyncWebServer solo expone beginResponse()
+    // con contenido String (3 argumentos); no dispone del overload PROGMEM
+    // con AwsTemplateProcessor. Se conserva la página en Flash y se crea una
+    // copia temporal para sustituir el token antes de crear la respuesta.
+    String html;
+    html.reserve(sizeof(PAGINA) + sizeof(g_breathToken));
+    html = String(reinterpret_cast<const char*>(PAGINA));
+    html.replace("%TOKEN%", g_breathToken);
+
     AsyncWebServerResponse* response =
-        request->beginResponse(200, "text/html",
-                                reinterpret_cast<const uint8_t*>(PAGINA),
-                                sizeof(PAGINA) - 1, procesarPlantilla);
+        request->beginResponse(200, "text/html", html);
     if (response == nullptr) {
       request->send(500, "text/plain", "No fue posible cargar el dashboard");
       return;
