@@ -5,7 +5,7 @@
 /**
  * @file pagina_web.h
  * @brief Dashboard responsive de Tranqui almacenado en Flash (PROGMEM).
- *        La plantilla %TOKEN% se sustituye en el servidor al entregar la página.
+ *        Página estática: no requiere tokens ni credenciales dinámicas.
  */
 
 static const char PAGINA[] PROGMEM = R"HTML(<!DOCTYPE html>
@@ -302,7 +302,6 @@ footer { border-top:1px solid var(--line); padding:18px 0 24px; color:var(--mute
 
 <script>
 'use strict';
-const TOKEN = '%TOKEN%';
 const $ = id => document.getElementById(id);
 const PHASES = [
   {name:'Inhala',title:'Toma aire suavemente.',copy:'Inspira por la nariz durante 4 segundos, sin llenar los pulmones a la fuerza.',duration:4},
@@ -400,7 +399,7 @@ async function command(action) {
   const button = action === 'start' ? $('startBtn') : $('stopBtn');
   button.disabled = true;
   try {
-    const response = await fetch('/api/breath/'+action+'?token='+encodeURIComponent(TOKEN), {
+    const response = await fetch('/api/breath/'+action, {
       method:'POST', headers:{'Accept':'application/json'}, cache:'no-store'
     });
     if (!response.ok) throw new Error('No se pudo enviar la orden ('+response.status+').');
