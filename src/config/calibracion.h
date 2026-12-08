@@ -17,7 +17,7 @@ namespace Calibracion {
 /// @{
 static constexpr float VCC_MV          = 3300.0f;   ///< Medir 3V3 real con multímetro.
 static constexpr float R_FIJA_OHM      = 10000.0f;  ///< Medir resistencia fija real con multímetro.
-static constexpr float FUERZA_LIMITE_N = 2.0f;      ///< Umbral que dispara motor y buzzer (N).
+static constexpr float FUERZA_LIMITE_N = 6.0f;      ///< Umbral temporal de prueba para motor y buzzer (N).
 static constexpr float FUERZA_HIST     = 0.85f;     ///< Histéresis de apagado (85 % del límite).
 
 struct PuntoFSR {
@@ -35,6 +35,7 @@ static constexpr PuntoFSR TABLA_FSR[] = {
   { 3000.0f, 20.0f}
 };
 static constexpr size_t TABLA_FSR_N = sizeof(TABLA_FSR) / sizeof(TABLA_FSR[0]);
+
 /// @}
 
 /// @name Oxímetro MAX30102: detección de dedo y AGC de corriente LED
