@@ -127,14 +127,14 @@ El firmware está organizado de forma modular bajo `src/` para separar la calibr
 3. **Calibrar parámetros (opcional):** Editar únicamente [src/config/calibracion.h](src/config/calibracion.h) con los valores reales de `VCC_MV`, `R_FIJA_OHM` y `TABLA_FSR` medidos en banco.
 4. **Compilar y cargar:** Abrir `Tranqui.ino` en Arduino IDE y subir al ESP32-S3.
 5. **Conectar al dashboard:**
-   * Red WiFi (AP): `ESP32_Monitoreo`. La contraseña se genera de nuevo en cada arranque y aparece en el Monitor Serie.
+   * Red WiFi (AP): `RedTranqui`. Contraseña fija: `12345678` (no cambia al reiniciar).
    * Abrir en el navegador la IP impresa en el Monitor Serie (normalmente `http://192.168.4.1`).
 
 ---
 
 ## 🔐 Seguridad y Limitaciones Actuales
 
-* El punto de acceso usa una contraseña aleatoria por arranque y las órdenes de respiración usan solicitudes `POST` con token de sesión. La interfaz funciona por HTTP dentro de la red local; no debe exponerse a Internet ni utilizarse como canal clínico seguro sin TLS, autenticación y revisión de seguridad.
+* El punto de acceso usa el SSID `RedTranqui` y la contraseña fija `12345678`. Las órdenes de respiración usan solicitudes `POST` dentro de la red local; no requieren tokens ni consultar el Monitor Serie. La interfaz funciona por HTTP dentro de la red local; no debe exponerse a Internet ni utilizarse como canal clínico seguro sin TLS, autenticación y revisión de seguridad.
 
 * **Pendiente de implementación:**
   * Respaldo por **Bluetooth (BLE)** hacia aplicación móvil y sincronización con dashboard clínico centralizado.
